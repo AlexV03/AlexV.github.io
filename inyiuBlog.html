@@ -63,17 +63,6 @@
                 </a>
             </div>
 
-            <!-- Add content
-             
-                With this project I was the lead programmer, while managing the other programmers and deciding on decissions with the other leads
-                and the producer, when i had the time I worked on some smaller features. I made the camera follow functionality, with a lot
-                of custimizibility for the designers to use, Camera zooming in and out when interacting with other characters, and fixing bugs.
-
-                Camera follow/switching,
-                Camera zoomin/out
-                made see through shader, but with resources online
-            -->
-
             <!-- <div class="media-row">
                 <div class="media-row__item">
                     <button type="button" class="thumbnail-button">
@@ -116,15 +105,48 @@
                 </div>
             </div>
 
-            <!-- <details>
+            <details>
                 <summary>
                     <span class="summary-text summary-text--closed">Click to open code</span>
                     <span class="summary-text summary-text--open">Click to close code</span>
                 </summary>
                 <pre><code class="language-cpp">
-                    follow/switch code
+    float UBPC_CameraSwitcher::CalculateSpeed(float _DeltaTime)
+    {
+        if (!bSwitching)
+            return 0.0f;
+
+        float remainingDistance = FVector::Dist((camera->GetComponentLocation() - offset), targetFollow->GetActorLocation());
+
+        float decelDistance = speed * decelerationTime * 0.5f;
+
+        if (remainingDistance <= decelDistance)
+            bisDecelerating = true;
+
+        if (bisDecelerating)
+        {
+            float alpha = FMath::Clamp(remainingDistance / decelDistance, 0.0f, 1.0f);
+            currentSpeed = UKismetMathLibrary::Ease(speed, minSpeed, 1.0f - alpha, EasingOutState, easeOutSmoothness, 8);
+        }
+        else
+        {
+            if (timeSinceStartedAcce < accelerationTime)
+            {
+                timeSinceStartedAcce += _DeltaTime;
+                timeSinceStartedAcce = FMath::Min(timeSinceStartedAcce, accelerationTime);
+            }
+
+            //If no acceleration immediatly go to desired speed
+            if (accelerationTime <= 0.0f)
+                currentSpeed = UKismetMathLibrary::Ease(0.0f, speed, 1.0f, EasingInState, easeInSmoothness, 8);
+            else
+                currentSpeed = UKismetMathLibrary::Ease(0.0f, speed, timeSinceStartedAcce / accelerationTime, EasingInState, easeInSmoothness, 8);
+        }
+
+        return currentSpeed;
+    }
                 </code></pre>
-            </details> -->
+            </details>
 
             <div class="content-media">
                 <button type="button" class="thumbnail-button">
@@ -133,15 +155,52 @@
                 </button>
             </div>
 
-            <!-- <details>
+            <details>
                 <summary>
                     <span class="summary-text summary-text--closed">Click to open code</span>
                     <span class="summary-text summary-text--open">Click to close code</span>
                 </summary>
                 <pre><code class="language-cpp">
-camera zoominout code
+    void UBPC_CameraSwitcher::ZoomCamera(float _DeltaTime)
+    {
+        if (bZoomIn)
+        {
+            //Smoothly snap to final position
+            if (interactionTime >= 0.99f)
+            {
+                FVector A = FMath::Lerp(oldLocation, targetLocation, interactionTime);
+                FVector B = FMath::Lerp(offset, offsetInteract, interactionTime);
+                camera->SetWorldLocation(A + B);
+            }
+            else
+            {
+                camera->SetWorldLocation(LerpBetweenOldAndNew());
+                interactionTime += (_DeltaTime * zoomInOutSpeed);
+            }
+        }
+        else
+        {
+            //Smoothly snap back to original position
+            if (interactionTime <= 0.0f)
+            {
+                interactionTime = 0.0f;
+
+                FVector A = FMath::Lerp(oldLocation, targetLocation, interactionTime);
+                FVector B = FMath::Lerp(offset, offsetInteract, interactionTime);
+
+                camera->SetWorldLocation(A + B);
+
+                bisInteracting = false;
+            }
+            else
+            {
+                camera->SetWorldLocation(LerpBetweenOldAndNew());
+                interactionTime -= (_DeltaTime * zoomInOutSpeed);
+            }
+        }
+    }
   </code></pre>
-            </details> -->
+            </details>
 
             <div class="content-block">
                 <div class="content-block__text">
@@ -182,7 +241,7 @@ camera zoominout code
                         <br>
                         <br>
 
-                        Resources: <br>
+                        Resources for the see through shader: <br>
                         <a href="https://www.youtube.com/watch?v=wzKmSIWKf7M" target="_blank">See through shader 1
                             youtube</a> <br>
                         <a href="https://www.youtube.com/watch?v=gmWRQOv8hiY" target="_blank">See through shader 2
@@ -198,13 +257,6 @@ camera zoominout code
                         Your browser does not support the video tag.
                     </video>
                 </div>
-            </div>
-
-            <div class="content-media">
-                <button type="button" class="thumbnail-button">
-                    <img src="Content/Images/CameraSystemINYIU.png" alt="See through shader nodes" loading="lazy"
-                        class="thumbnail">
-                </button>
             </div>
 
             <div class="button-group">
